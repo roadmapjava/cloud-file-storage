@@ -1,9 +1,15 @@
 package org.roadmap.cloudfilestorage.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.roadmap.cloudfilestorage.dto.ErrorResponseDto;
 import org.roadmap.cloudfilestorage.dto.UserRequestDto;
 import org.roadmap.cloudfilestorage.dto.UserResponseDto;
 import org.roadmap.cloudfilestorage.service.AuthResult;
@@ -18,6 +24,7 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Tag(name = "Auth", description = "Authentication group")
 public class AuthController {
 
     private final AuthService authService;
@@ -26,6 +33,14 @@ public class AuthController {
 
     @PostMapping("/sign-up")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Sign up for new user.")
+    @ApiResponse(responseCode = "201", description = "User created.")
+    @ApiResponse(responseCode = "400", description = "Validation error.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
+    @ApiResponse(responseCode = "409", description = "Username already exists.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
+    @ApiResponse(responseCode = "500", description = "Unknown error.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
     public UserResponseDto signUp(HttpServletResponse response,
                                   @RequestBody @Valid UserRequestDto userRequestDto) {
         AuthResult authResult = authService.signUp(userRequestDto);
@@ -34,6 +49,14 @@ public class AuthController {
     }
 
     @PostMapping("/sign-in")
+    @Operation(summary = "Sign in for user.")
+    @ApiResponse(responseCode = "200", description = "User authenticated.")
+    @ApiResponse(responseCode = "400", description = "Validation error.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
+    @ApiResponse(responseCode = "401", description = "Invalid username or password.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
+    @ApiResponse(responseCode = "500", description = "Unknown error.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
     public UserResponseDto signIn(HttpServletResponse response,
                                   @RequestBody @Valid UserRequestDto userRequestDto) {
         AuthResult authResult = authService.signIn(userRequestDto);
@@ -43,6 +66,13 @@ public class AuthController {
 
     @PostMapping("/sign-out")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Sign out for user.")
+    @ApiResponse(responseCode = "204", description = "User exited.",
+            content = @Content())
+    @ApiResponse(responseCode = "401", description = "User is not authenticated.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
+    @ApiResponse(responseCode = "500", description = "Unknown error.",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
     public void signOut(HttpServletRequest request, HttpServletResponse response) {
         Optional<String> sessionId = sessionCookieManager.read(request);
         sessionId.ifPresent(sessionService::delete);
